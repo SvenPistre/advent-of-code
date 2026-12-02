@@ -33,4 +33,3 @@ tinyjson = "2.5.1"
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = 0 }
 nursery = { level = "warn", priority = 0 }
-style = { level = "warn", priority = 0 }
