@@ -1,16 +1,18 @@
 /// Wrapper module around the "aoc-cli" command-line.
 use std::{
     fmt::Display,
+    fs, io,
     process::{Command, Output, Stdio},
 };
 
-use crate::template::Day;
+use crate::template::{Day, paths};
 
 #[derive(Debug)]
 pub enum AocCommandError {
     CommandNotFound,
     CommandNotCallable,
     BadExitStatus(Output),
+    IO(io::Error),
 }
 
 impl Display for AocCommandError {
@@ -21,6 +23,7 @@ impl Display for AocCommandError {
             Self::BadExitStatus(_) => {
                 write!(f, "aoc-cli exited with a non-zero status.")
             }
+            Self::IO(error) => write!(f, "Failed to prepare data directory: {error}"),
         }
     }
 }
@@ -41,8 +44,10 @@ pub fn check() -> Result<(), AocCommandError> {
     clippy::missing_errors_doc,
     reason = "This is code from the template repo"
 )]
-pub fn read(day: Day) -> Result<Output, AocCommandError> {
-    let puzzle_path = get_puzzle_path(day);
+pub fn read(year: u16, day: Day) -> Result<Output, AocCommandError> {
+    fs::create_dir_all(paths::data_dir(paths::root(), "puzzles", year))
+        .map_err(AocCommandError::IO)?;
+    let puzzle_path = get_puzzle_path(year, day);
 
     let args = build_args(
         "read",
@@ -51,6 +56,7 @@ pub fn read(day: Day) -> Result<Output, AocCommandError> {
             "--puzzle-file".into(),
             puzzle_path,
         ],
+        year,
         day,
     );
 
@@ -61,9 +67,13 @@ pub fn read(day: Day) -> Result<Output, AocCommandError> {
     clippy::missing_errors_doc,
     reason = "This is code from the template repo"
 )]
-pub fn download(day: Day) -> Result<Output, AocCommandError> {
-    let input_path = get_input_path(day);
-    let puzzle_path = get_puzzle_path(day);
+pub fn download(year: u16, day: Day) -> Result<Output, AocCommandError> {
+    for folder in ["inputs", "puzzles"] {
+        fs::create_dir_all(paths::data_dir(paths::root(), folder, year))
+            .map_err(AocCommandError::IO)?;
+    }
+    let input_path = get_input_path(year, day);
+    let puzzle_path = get_puzzle_path(year, day);
 
     let args = build_args(
         "download",
@@ -74,6 +84,7 @@ pub fn download(day: Day) -> Result<Output, AocCommandError> {
             "--puzzle-file".into(),
             puzzle_path.clone(),
         ],
+        year,
         day,
     );
 
@@ -88,33 +99,33 @@ pub fn download(day: Day) -> Result<Output, AocCommandError> {
     clippy::missing_errors_doc,
     reason = "This is code from the template repo"
 )]
-pub fn submit(day: Day, part: u8, result: &str) -> Result<Output, AocCommandError> {
+pub fn submit(year: u16, day: Day, part: u8, result: &str) -> Result<Output, AocCommandError> {
     // workaround: the argument order is inverted for submit.
-    let mut args = build_args("submit", &[], day);
+    let mut args = build_args("submit", &[], year, day);
     args.push(part.to_string());
     args.push(result.to_string());
     call_aoc_cli(&args)
 }
 
-fn get_input_path(day: Day) -> String {
-    format!("data/inputs/{day}.txt")
+fn get_input_path(year: u16, day: Day) -> String {
+    paths::data_dir(paths::root(), "inputs", year)
+        .join(format!("{day}.txt"))
+        .display()
+        .to_string()
 }
 
-fn get_puzzle_path(day: Day) -> String {
-    format!("data/puzzles/{day}.md")
+fn get_puzzle_path(year: u16, day: Day) -> String {
+    paths::data_dir(paths::root(), "puzzles", year)
+        .join(format!("{day}.md"))
+        .display()
+        .to_string()
 }
 
-fn get_year() -> Option<u16> {
-    std::env::var("AOC_YEAR").map_or(None, |x| x.parse().ok().or(None))
-}
-
-fn build_args(command: &str, args: &[String], day: Day) -> Vec<String> {
+fn build_args(command: &str, args: &[String], year: u16, day: Day) -> Vec<String> {
     let mut cmd_args = args.to_vec();
 
-    if let Some(year) = get_year() {
-        cmd_args.push("--year".into());
-        cmd_args.push(year.to_string());
-    }
+    cmd_args.push("--year".into());
+    cmd_args.push(year.to_string());
 
     cmd_args.append(&mut vec!["--day".into(), day.to_string(), command.into()]);
 
@@ -134,5 +145,34 @@ fn call_aoc_cli(args: &[String]) -> Result<Output, AocCommandError> {
         Ok(output)
     } else {
         Err(AocCommandError::BadExitStatus(output))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{build_args, get_input_path, get_puzzle_path};
+    use crate::day;
+
+    #[test]
+    fn given_solution_year_when_building_submission_then_year_is_explicit() {
+        // Arrange
+        let year = 2025;
+        // Act
+        let args = build_args("submit", &[], year, day!(1));
+        // Assert
+        assert_eq!(args, ["--year", "2025", "--day", "01", "submit"]);
+    }
+
+    #[test]
+    fn given_two_years_when_locating_downloads_then_paths_are_separate() {
+        // Arrange
+        let day = day!(1);
+        // Act
+        let input = get_input_path(2025, day);
+        let puzzle = get_puzzle_path(2026, day);
+        // Assert
+        assert!(std::path::Path::new(&input).ends_with("data/inputs/2025/01.txt"));
+        assert!(std::path::Path::new(&puzzle).ends_with("data/puzzles/2026/01.md"));
+        assert_ne!(get_input_path(2025, day), get_input_path(2026, day));
     }
 }

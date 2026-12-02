@@ -8,7 +8,7 @@ use crate::template::{Day, all_days, readme_benchmarks};
     clippy::missing_panics_doc,
     reason = "This is code from the template repo"
 )]
-pub fn handle(day: Option<Day>, run_all: bool, store: bool) {
+pub fn handle(year: u16, day: Option<Day>, run_all: bool, store: bool) {
     let stored_timings = Timings::read_from_file();
 
     let days_to_run = day.map_or_else(
@@ -25,7 +25,7 @@ pub fn handle(day: Option<Day>, run_all: bool, store: bool) {
         |day| HashSet::from([day]),
     );
 
-    let timings = run_multi(&days_to_run, true, true).unwrap();
+    let timings = run_multi(year, &days_to_run, true, true).unwrap();
 
     if store {
         let merged_timings = stored_timings.merge(&timings);

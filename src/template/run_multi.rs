@@ -1,4 +1,4 @@
-use std::{collections::HashSet, io};
+use std::{collections::HashSet, fmt, io, process::ExitStatus};
 
 use crate::template::{ANSI_BOLD, ANSI_ITALIC, ANSI_RESET, Day};
 
@@ -7,7 +7,12 @@ use super::{
     timings::{Timing, Timings},
 };
 
-pub fn run_multi(days_to_run: &HashSet<Day>, is_release: bool, is_timed: bool) -> Option<Timings> {
+pub fn run_multi(
+    year: u16,
+    days_to_run: &HashSet<Day>,
+    is_release: bool,
+    is_timed: bool,
+) -> Option<Timings> {
     let mut timings: Vec<Timing> = Vec::with_capacity(days_to_run.len());
 
     let mut need_space = false;
@@ -21,10 +26,16 @@ pub fn run_multi(days_to_run: &HashSet<Day>, is_release: bool, is_timed: bool) -
             }
             need_space = true;
 
-            println!("{ANSI_BOLD}Day {day}{ANSI_RESET}");
+            println!("{ANSI_BOLD}{year} Day {day}{ANSI_RESET}");
             println!("------");
 
-            let output = child_commands::run_solution(day, is_timed, is_release).unwrap();
+            let output = match child_commands::run_solution(year, day, is_timed, is_release) {
+                Ok(output) => output,
+                Err(error) => {
+                    eprintln!("Failed to run {year} day {day}: {error}");
+                    std::process::exit(1);
+                }
+            };
 
             if output.is_empty() {
                 println!("Not solved.");
@@ -46,11 +57,23 @@ pub fn run_multi(days_to_run: &HashSet<Day>, is_release: bool, is_timed: bool) -
     }
 }
 
-#[allow(dead_code)]
 #[derive(Debug)]
 pub enum Error {
     BrokenPipe,
     IO(io::Error),
+    ReaderThread,
+    Failed(ExitStatus),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::BrokenPipe => write!(f, "Missing child output pipe"),
+            Self::IO(error) => error.fmt(f),
+            Self::ReaderThread => write!(f, "Child output reader failed"),
+            Self::Failed(status) => write!(f, "Child process exited with {status}"),
+        }
+    }
 }
 
 impl From<std::io::Error> for Error {
@@ -59,32 +82,31 @@ impl From<std::io::Error> for Error {
     }
 }
 
-#[must_use]
-pub fn get_path_for_bin(day: Day) -> String {
-    format!("./src/bin/{day}.rs")
-}
-
 /// All solutions live in isolated binaries.
 /// This module encapsulates interaction with these binaries, both invoking them as well as parsing the timing output.
 pub mod child_commands {
-    use super::{Error, get_path_for_bin};
-    use crate::template::Day;
+    use super::Error;
+    use crate::template::{Day, paths};
     use std::{
         io::{BufRead, BufReader},
-        path::Path,
         process::{Command, Stdio},
         thread,
     };
 
     /// Run the solution bin for a given day
-    pub fn run_solution(day: Day, is_timed: bool, is_release: bool) -> Result<Vec<String>, Error> {
+    pub fn run_solution(
+        year: u16,
+        day: Day,
+        is_timed: bool,
+        is_release: bool,
+    ) -> Result<Vec<String>, Error> {
         // skip command invocation for days that have not been scaffolded yet.
-        if !Path::new(&get_path_for_bin(day)).exists() {
+        if !paths::source_path(paths::root(), year, day).exists() {
             return Ok(vec![]);
         }
 
-        let day_padded = day.to_string();
-        let mut args = vec!["run", "--quiet", "--bin", &day_padded];
+        let bin_name = paths::bin_name(year, day);
+        let mut args = vec!["run", "--quiet", "--bin", &bin_name];
 
         if is_release {
             args.push("--release");
@@ -100,6 +122,7 @@ pub mod child_commands {
         // forward output to stdout/stderr while grabbing stdout lines.
 
         let mut cmd = Command::new("cargo")
+            .current_dir(paths::root())
             .args(&args)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -110,20 +133,24 @@ pub mod child_commands {
 
         let mut output = vec![];
 
-        let thread = thread::spawn(move || {
-            stderr.lines().for_each(|line| {
-                eprintln!("{}", line.unwrap());
-            });
+        let thread = thread::spawn(move || -> std::io::Result<()> {
+            for line in stderr.lines() {
+                eprintln!("{}", line?);
+            }
+            Ok(())
         });
 
         for line in stdout.lines() {
-            let line = line.unwrap();
+            let line = line?;
             println!("{line}");
             output.push(line);
         }
 
-        thread.join().unwrap();
-        cmd.wait()?;
+        thread.join().map_err(|_| Error::ReaderThread)??;
+        let status = cmd.wait()?;
+        if !status.success() {
+            return Err(Error::Failed(status));
+        }
 
         Ok(output)
     }

@@ -1,10 +1,10 @@
-advent_of_code::solution!(%DAY_NUMBER%);
+advent_of_code::solution!(%YEAR%, %DAY_NUMBER%);
 
-pub fn part_one(input: &str) -> Option<u64> {
+pub fn part_one(_input: &str) -> Option<u64> {
     None
 }
 
-pub fn part_two(input: &str) -> Option<u64> {
+pub fn part_two(_input: &str) -> Option<u64> {
     None
 }
 
@@ -13,14 +13,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file("examples", DAY));
+    fn given_example_when_running_part_one_then_matches_expected_result() -> std::io::Result<()> {
+        // Arrange
+        let input = advent_of_code::template::read_file("examples", YEAR, DAY)?;
+        // Act
+        let result = part_one(&input);
+        // Assert
         assert_eq!(result, None);
+        Ok(())
     }
 
     #[test]
-    fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
+    fn given_example_when_running_part_two_then_matches_expected_result() -> std::io::Result<()> {
+        // Arrange
+        let input = advent_of_code::template::read_file("examples", YEAR, DAY)?;
+        // Act
+        let result = part_two(&input);
+        // Assert
         assert_eq!(result, None);
+        Ok(())
     }
 }

@@ -1,13 +1,13 @@
 use std::process::{Command, Stdio};
 
-use crate::template::Day;
+use crate::template::{Day, paths};
 
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "This is code from the template repo"
-)]
-pub fn handle(day: Day, release: bool, dhat: bool, submit_part: Option<u8>) {
-    let mut cmd_args = vec!["run".to_string(), "--bin".to_string(), day.to_string()];
+pub fn handle(year: u16, day: Day, release: bool, dhat: bool, submit_part: Option<u8>) {
+    let mut cmd_args = vec![
+        "run".to_string(),
+        "--bin".to_string(),
+        paths::bin_name(year, day),
+    ];
 
     if dhat {
         cmd_args.extend([
@@ -27,12 +27,19 @@ pub fn handle(day: Day, release: bool, dhat: bool, submit_part: Option<u8>) {
         cmd_args.push(submit_part.to_string());
     }
 
-    let mut cmd = Command::new("cargo")
+    let result = Command::new("cargo")
+        .current_dir(paths::root())
         .args(&cmd_args)
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
-        .spawn()
-        .unwrap();
+        .status();
 
-    cmd.wait().unwrap();
+    match result {
+        Ok(status) if status.success() => {}
+        Ok(status) => std::process::exit(status.code().unwrap_or(1)),
+        Err(error) => {
+            eprintln!("Failed to run {year} day {day}: {error}");
+            std::process::exit(1);
+        }
+    }
 }

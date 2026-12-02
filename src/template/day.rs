@@ -41,12 +41,20 @@ impl Day {
 
 #[cfg(feature = "today")]
 impl Day {
-    /// Returns the current day if it's between the 1st and the 25th of december, `None` otherwise.
-    pub fn today() -> Option<Self> {
+    /// Returns the current year and day during December 1-25 in the `AoC` timezone.
+    #[must_use]
+    pub fn today() -> Option<(u16, Self)> {
         let offset = FixedOffset::east_opt(SERVER_UTC_OFFSET * 3600)?;
         let today = Utc::now().with_timezone(&offset);
+        Self::from_date(today.date_naive())
+    }
+
+    fn from_date(today: chrono::NaiveDate) -> Option<(u16, Self)> {
         if today.month() == 12 && today.day() <= 25 {
-            Self::new(u8::try_from(today.day()).ok()?)
+            Some((
+                u16::try_from(today.year()).ok()?,
+                Self::new(u8::try_from(today.day()).ok()?)?,
+            ))
         } else {
             None
         }
@@ -148,6 +156,20 @@ macro_rules! day {
 #[cfg(test)]
 mod tests {
     use super::{Day, all_days};
+
+    #[cfg(feature = "today")]
+    #[test]
+    fn given_aoc_date_when_selecting_today_then_year_and_day_match() {
+        // Arrange
+        let december = chrono::NaiveDate::from_ymd_opt(2025, 12, 1).unwrap();
+        let november = chrono::NaiveDate::from_ymd_opt(2025, 11, 30).unwrap();
+        // Act
+        let selected = Day::from_date(december);
+        let outside = Day::from_date(november);
+        // Assert
+        assert_eq!(selected, Some((2025, Day(1))));
+        assert_eq!(outside, None);
+    }
 
     #[test]
     fn all_days_iterator() {

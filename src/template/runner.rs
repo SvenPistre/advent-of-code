@@ -8,7 +8,13 @@ use std::{cmp, env, process};
 
 use crate::template::{ANSI_BOLD, ANSI_ITALIC, ANSI_RESET, Day, aoc_cli};
 
-pub fn run_part<I: Copy, T: Display>(func: impl Fn(I) -> Option<T>, input: I, day: Day, part: u8) {
+pub fn run_part<I: Copy, T: Display>(
+    func: impl Fn(I) -> Option<T>,
+    input: I,
+    year: u16,
+    day: Day,
+    part: u8,
+) {
     let part_str = format!("Part {part}");
 
     let (result, duration, samples) =
@@ -16,8 +22,11 @@ pub fn run_part<I: Copy, T: Display>(func: impl Fn(I) -> Option<T>, input: I, da
 
     print_result(&result, &part_str, &format_duration(&duration, samples));
 
-    if let Some(result) = result {
-        submit_result(result, day, part);
+    if let Some(result) = result
+        && let Some(Err(error)) = submit_result(result, year, day, part)
+    {
+        eprintln!("Failed to submit {year} day {day}: {error}");
+        process::exit(1);
     }
 }
 
@@ -130,6 +139,7 @@ fn print_result<T: Display>(result: &Option<T>, part: &str, duration_str: &str) 
 ///  2. aoc-cli is installed.
 fn submit_result<T: Display>(
     result: T,
+    year: u16,
     day: Day,
     part: u8,
 ) -> Option<Result<Output, aoc_cli::AocCommandError>> {
@@ -163,5 +173,5 @@ fn submit_result<T: Display>(
     }
 
     println!("Submitting result via aoc-cli...");
-    Some(aoc_cli::submit(day, part, &result.to_string()))
+    Some(aoc_cli::submit(year, day, part, &result.to_string()))
 }

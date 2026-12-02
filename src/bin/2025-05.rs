@@ -2,7 +2,7 @@ use std::{error::Error, ops::RangeInclusive};
 
 use rangetools::Rangetools;
 
-advent_of_code::solution!(5);
+advent_of_code::solution!(2025, 5);
 
 #[derive(Debug)]
 struct Range(RangeInclusive<u64>);
@@ -86,13 +86,13 @@ mod tests {
 
     #[test]
     fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file("examples", DAY));
+        let result = part_one(&advent_of_code::template::read_file("examples", YEAR, DAY).unwrap());
         assert_eq!(result, Some(3));
     }
 
     #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
+        let result = part_two(&advent_of_code::template::read_file("examples", YEAR, DAY).unwrap());
         assert_eq!(result, Some(14));
     }
 }

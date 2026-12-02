@@ -1,6 +1,6 @@
 use std::error::Error;
 use std::fmt::Display;
-advent_of_code::solution!(4);
+advent_of_code::solution!(2025, 4);
 
 #[derive(Clone, PartialEq)]
 enum TileState {
@@ -149,13 +149,13 @@ mod tests {
 
     #[test]
     fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file("examples", DAY));
+        let result = part_one(&advent_of_code::template::read_file("examples", YEAR, DAY).unwrap());
         assert_eq!(result, Some(13));
     }
 
     #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
+        let result = part_two(&advent_of_code::template::read_file("examples", YEAR, DAY).unwrap());
         assert_eq!(result, Some(43));
     }
 }
