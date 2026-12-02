@@ -169,7 +169,7 @@ impl TryFrom<&JsonValue> for Timing {
 
 /* -------------------------------------------------------------------------- */
 
-#[cfg(feature = "test_lib")]
+#[cfg(test)]
 mod tests {
     use super::{Timing, Timings};
     use crate::day;
@@ -223,17 +223,23 @@ mod tests {
         }
 
         #[test]
-        #[should_panic]
-        fn panics_for_invalid_json() {
-            let json = r#"{}"#.to_string();
-            Timings::try_from(json).unwrap();
+        fn given_invalid_json_when_parsing_timings_then_returns_error() {
+            // Arrange
+            let json = "{}".to_string();
+            // Act
+            let result = Timings::try_from(json);
+            // Assert
+            assert!(result.is_err());
         }
 
         #[test]
-        #[should_panic]
-        fn panics_for_malformed_timings() {
+        fn given_malformed_timings_when_parsing_then_returns_error() {
+            // Arrange
             let json = r#"{ "data": [{ "day": "01" }, { "day": "26" }, { "day": "02", "part_2": null, "total_nanos": 0 }] }"#.to_string();
-            Timings::try_from(json).unwrap();
+            // Act
+            let result = Timings::try_from(json);
+            // Assert
+            assert!(result.is_err());
         }
     }
 
@@ -247,7 +253,7 @@ mod tests {
         #[test]
         fn serializes_timings() {
             let timings = get_mock_timings();
-            let value = JsonValue::try_from(timings).unwrap();
+            let value = JsonValue::from(timings);
             assert_eq!(
                 value
                     .get::<HashMap<String, JsonValue>>()
@@ -277,7 +283,7 @@ mod tests {
                 }],
             };
 
-            assert_eq!(timings.is_day_complete(&day!(1)), true);
+            assert!(timings.is_day_complete(day!(1)));
         }
 
         #[test]
@@ -291,7 +297,7 @@ mod tests {
                 }],
             };
 
-            assert_eq!(timings.is_day_complete(&day!(1)), false);
+            assert!(!timings.is_day_complete(day!(1)));
         }
 
         #[test]
@@ -305,7 +311,7 @@ mod tests {
                 }],
             };
 
-            assert_eq!(timings.is_day_complete(&day!(1)), false);
+            assert!(!timings.is_day_complete(day!(1)));
         }
     }
 

@@ -97,7 +97,7 @@ pub fn update(timings: Timings) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(feature = "test_lib")]
+#[cfg(test)]
 mod tests {
     use super::{MARKER, update_content};
     use crate::{day, template::timings::Timing, template::timings::Timings};
@@ -128,29 +128,35 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
-    fn errors_if_marker_not_present() {
+    fn given_no_markers_when_updating_benchmarks_then_returns_error() {
+        // Arrange
         let mut s = "# readme".to_string();
-        update_content(&mut s, get_mock_timings(), 190.0).unwrap();
+        // Act
+        let result = update_content(&mut s, get_mock_timings(), 190.0);
+        // Assert
+        assert!(result.is_err());
     }
 
     #[test]
-    #[should_panic]
-    fn errors_if_too_many_markers_present() {
-        let mut s = format!("{} {} {}", MARKER, MARKER, MARKER);
-        update_content(&mut s, get_mock_timings(), 190.0).unwrap();
+    fn given_extra_markers_when_updating_benchmarks_then_returns_error() {
+        // Arrange
+        let mut s = format!("{MARKER} {MARKER} {MARKER}");
+        // Act
+        let result = update_content(&mut s, get_mock_timings(), 190.0);
+        // Assert
+        assert!(result.is_err());
     }
 
     #[test]
     fn updates_empty_benchmarks() {
-        let mut s = format!("foo\nbar\n{}{}\nbaz", MARKER, MARKER);
+        let mut s = format!("foo\nbar\n{MARKER}{MARKER}\nbaz");
         update_content(&mut s, get_mock_timings(), 190.0).unwrap();
-        assert_eq!(s.contains("## Benchmarks"), true);
+        assert!(s.contains("## Benchmarks"));
     }
 
     #[test]
     fn updates_existing_benchmarks() {
-        let mut s = format!("foo\nbar\n{}{}\nbaz", MARKER, MARKER);
+        let mut s = format!("foo\nbar\n{MARKER}{MARKER}\nbaz");
         update_content(&mut s, get_mock_timings(), 190.0).unwrap();
         update_content(&mut s, get_mock_timings(), 190.0).unwrap();
         assert_eq!(s.matches(MARKER).collect::<Vec<&str>>().len(), 2);
@@ -159,7 +165,7 @@ mod tests {
 
     #[test]
     fn format_benchmarks() {
-        let mut s = format!("foo\nbar\n{}\n{}\nbaz", MARKER, MARKER);
+        let mut s = format!("foo\nbar\n{MARKER}\n{MARKER}\nbaz");
         update_content(&mut s, get_mock_timings(), 190.0).unwrap();
         let expected = [
             "foo",

@@ -189,8 +189,8 @@ pub mod child_commands {
         Some((str_timing, parsed_timing))
     }
 
-    /// copied from: https://github.com/rust-lang/rust/blob/1.64.0/library/std/src/macros.rs#L328-L333
-    #[cfg(feature = "test_lib")]
+    /// Copied from <https://github.com/rust-lang/rust/blob/1.64.0/library/std/src/macros.rs#L328-L333>.
+    #[cfg(test)]
     macro_rules! assert_approx_eq {
         ($a:expr, $b:expr) => {{
             let (a, b) = (&$a, &$b);
@@ -203,7 +203,7 @@ pub mod child_commands {
         }};
     }
 
-    #[cfg(feature = "test_lib")]
+    #[cfg(test)]
     mod tests {
         use super::parse_exec_time;
 
@@ -215,11 +215,11 @@ pub mod child_commands {
                 &[
                     "Part 1: 0 (74.13ns @ 100000 samples)".into(),
                     "Part 2: 10 (74.13ms @ 99999 samples)".into(),
-                    "".into(),
+                    String::new(),
                 ],
                 day!(1),
             );
-            assert_approx_eq!(res.total_nanos, 74130074.13_f64);
+            assert_approx_eq!(res.total_nanos, 74_130_074.13_f64);
             assert_eq!(res.part_1.unwrap(), "74.13ns");
             assert_eq!(res.part_2.unwrap(), "74.13ms");
         }
@@ -230,11 +230,11 @@ pub mod child_commands {
                 &[
                     "Part 1: @ @ @ ( ) ms (2s @ 5 samples)".into(),
                     "Part 2: 10s (100ms @ 1 samples)".into(),
-                    "".into(),
+                    String::new(),
                 ],
                 day!(1),
             );
-            assert_approx_eq!(res.total_nanos, 2100000000_f64);
+            assert_approx_eq!(res.total_nanos, 2_100_000_000_f64);
             assert_eq!(res.part_1.unwrap(), "2s");
             assert_eq!(res.part_2.unwrap(), "100ms");
         }
@@ -245,13 +245,13 @@ pub mod child_commands {
                 &[
                     "Part 1: ✖        ".into(),
                     "Part 2: ✖        ".into(),
-                    "".into(),
+                    String::new(),
                 ],
                 day!(1),
             );
             assert_approx_eq!(res.total_nanos, 0_f64);
-            assert_eq!(res.part_1.is_none(), true);
-            assert_eq!(res.part_2.is_none(), true);
+            assert!(res.part_1.is_none());
+            assert!(res.part_2.is_none());
         }
     }
 }
