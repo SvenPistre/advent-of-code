@@ -16,15 +16,19 @@ pub enum AocCommandError {
 impl Display for AocCommandError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            AocCommandError::CommandNotFound => write!(f, "aoc-cli is not present in environment."),
-            AocCommandError::CommandNotCallable => write!(f, "aoc-cli could not be called."),
-            AocCommandError::BadExitStatus(_) => {
+            Self::CommandNotFound => write!(f, "aoc-cli is not present in environment."),
+            Self::CommandNotCallable => write!(f, "aoc-cli could not be called."),
+            Self::BadExitStatus(_) => {
                 write!(f, "aoc-cli exited with a non-zero status.")
             }
         }
     }
 }
 
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "This is code from the template repo"
+)]
 pub fn check() -> Result<(), AocCommandError> {
     Command::new("aoc")
         .arg("-V")
@@ -33,6 +37,10 @@ pub fn check() -> Result<(), AocCommandError> {
     Ok(())
 }
 
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "This is code from the template repo"
+)]
 pub fn read(day: Day) -> Result<Output, AocCommandError> {
     let puzzle_path = get_puzzle_path(day);
 
@@ -49,6 +57,10 @@ pub fn read(day: Day) -> Result<Output, AocCommandError> {
     call_aoc_cli(&args)
 }
 
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "This is code from the template repo"
+)]
 pub fn download(day: Day) -> Result<Output, AocCommandError> {
     let input_path = get_input_path(day);
     let puzzle_path = get_puzzle_path(day);
@@ -58,20 +70,24 @@ pub fn download(day: Day) -> Result<Output, AocCommandError> {
         &[
             "--overwrite".into(),
             "--input-file".into(),
-            input_path.to_string(),
+            input_path.clone(),
             "--puzzle-file".into(),
-            puzzle_path.to_string(),
+            puzzle_path.clone(),
         ],
         day,
     );
 
     let output = call_aoc_cli(&args)?;
     println!("---");
-    println!("🎄 Successfully wrote input to \"{}\".", &input_path);
-    println!("🎄 Successfully wrote puzzle to \"{}\".", &puzzle_path);
+    println!("🎄 Successfully wrote input to \"{input_path}\".");
+    println!("🎄 Successfully wrote puzzle to \"{puzzle_path}\".");
     Ok(output)
 }
 
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "This is code from the template repo"
+)]
 pub fn submit(day: Day, part: u8, result: &str) -> Result<Output, AocCommandError> {
     // workaround: the argument order is inverted for submit.
     let mut args = build_args("submit", &[], day);
@@ -89,10 +105,7 @@ fn get_puzzle_path(day: Day) -> String {
 }
 
 fn get_year() -> Option<u16> {
-    match std::env::var("AOC_YEAR") {
-        Ok(x) => x.parse().ok().or(None),
-        Err(_) => None,
-    }
+    std::env::var("AOC_YEAR").map_or(None, |x| x.parse().ok().or(None))
 }
 
 fn build_args(command: &str, args: &[String], day: Day) -> Vec<String> {

@@ -6,8 +6,7 @@ use std::process::Output;
 use std::time::{Duration, Instant};
 use std::{cmp, env, process};
 
-use crate::template::ANSI_BOLD;
-use crate::template::{ANSI_ITALIC, ANSI_RESET, Day, aoc_cli};
+use crate::template::{ANSI_BOLD, ANSI_ITALIC, ANSI_RESET, Day, aoc_cli};
 
 pub fn run_part<I: Copy, T: Display>(func: impl Fn(I) -> Option<T>, input: I, day: Day, part: u8) {
     let part_str = format!("Part {part}");
@@ -90,6 +89,7 @@ fn format_duration(duration: &Duration, samples: u128) -> String {
     }
 }
 
+#[expect(clippy::ref_option, reason = "This is code from the template repo")]
 fn print_result<T: Display>(result: &Option<T>, part: &str, duration_str: &str) {
     let is_intermediate_result = duration_str.is_empty();
 
