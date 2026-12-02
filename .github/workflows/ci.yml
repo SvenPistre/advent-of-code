@@ -1,37 +1,52 @@
-name: Continuous Integration
+name: CI
 
 on: push
 
-env:
-    CARGO_TERM_COLOR: always
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
 
 permissions:
     contents: read
 
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+
 jobs:
-    ci:
+    checks:
+        name: ${{ matrix.check }}
         runs-on: ubuntu-latest
-        name: Continuous Integration
+        container: rust:1.100.1@sha256:a3bc561ec852be20425a44271bb91b77669b42e6a46e6798b3e1d4d7f4666674
+        defaults:
+            run:
+                shell: bash
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - check: fmt
+                      command: cargo fmt --all --check
+                    - check: clippy
+                      command: cargo clippy --locked --all-targets --all-features -- -D warnings
+                    - check: nextest
+                      command: cargo nextest run --locked --all-features --no-fail-fast
         steps:
-            - uses: actions/checkout@v4
-            - name: Set up cargo cache
-              uses: actions/cache@v4
-              continue-on-error: false
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                path: |
-                    ~/.cargo/bin/
-                    ~/.cargo/registry/index/
-                    ~/.cargo/registry/cache/
-                    ~/.cargo/git/db/
-                    target/
-                key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-                restore-keys: ${{ runner.os }}-cargo-
+                  persist-credentials: false
+            - name: Install Rust components
+              if: ${{ matrix.check != 'nextest' }}
+              run: rustup component add rustfmt clippy
+            - name: Cache Rust dependencies
+              if: ${{ matrix.check != 'fmt' }}
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+              with:
+                  key: ${{ matrix.check }}
             - name: Install nextest
-              run: cargo install cargo-nextest --version 0.9.152 --locked
-            - name: Check formatting
-              run: cargo fmt-check
-            - name: Run tests
-              run: cargo t
-            - name: Check Clippy
-              if: ${{ !cancelled() }}
-              run: cargo lint
+              if: ${{ matrix.check == 'nextest' }}
+              uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+              with:
+                  tool: cargo-nextest@0.9.152
+            - name: Run check
+              run: ${{ matrix.command }}

@@ -7,11 +7,6 @@ read = "run --quiet --release -- read"
 solve = "run --quiet --release -- solve"
 all = "run --quiet --release -- all"
 time = "run --quiet --release -- time"
-t = "nextest run --all-features --no-fail-fast"
-test-setup = "nextest run --all-features --lib --bin advent_of_code --no-fail-fast"
-lint = "clippy --all-targets --all-features -- -D warnings"
-lint-setup = "clippy --all-features --lib --bin advent_of_code -- -D warnings"
-fmt-check = "fmt --all --check"
 
 [env]
 AOC_YEAR = "2026"
