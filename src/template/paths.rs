@@ -22,3 +22,8 @@ pub fn source_path(root: &Path, year: u16, day: Day) -> PathBuf {
 pub fn data_dir(root: &Path, folder: &str, year: u16) -> PathBuf {
     root.join("data").join(folder).join(year.to_string())
 }
+
+#[must_use]
+pub fn timings_path(root: &Path, year: u16) -> PathBuf {
+    root.join("data/timings").join(format!("{year}.json"))
+}

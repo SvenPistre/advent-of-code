@@ -1,13 +1,12 @@
 use std::collections::HashMap;
 use std::fs;
-use std::io::Error;
+use std::io::{self, Error};
+use std::path::Path;
 use std::str::FromStr;
 
 use tinyjson::JsonValue;
 
-use crate::template::Day;
-
-static TIMINGS_FILE_PATH: &str = "./data/timings.json";
+use crate::template::{Day, paths};
 
 /// Represents benchmark times for a single day.
 #[derive(Clone, Debug)]
@@ -27,18 +26,31 @@ pub struct Timings {
 
 impl Timings {
     /// Dehydrate timings to a JSON file.
-    pub fn store_file(&self) -> Result<(), Error> {
+    pub fn store_file(&self, year: u16) -> Result<(), Error> {
+        self.store_at(&paths::timings_path(paths::root(), year))
+    }
+
+    fn store_at(&self, path: &Path) -> Result<(), Error> {
         let json = JsonValue::from(self.clone());
-        let mut file = fs::File::create(TIMINGS_FILE_PATH)?;
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut file = fs::File::create(path)?;
         json.format_to(&mut file)
     }
 
     /// Rehydrate timings from a JSON file. If not present, returns empty timings.
-    pub fn read_from_file() -> Self {
-        fs::read_to_string(TIMINGS_FILE_PATH)
-            .map_err(|x| x.to_string())
-            .and_then(Self::try_from)
-            .unwrap_or_default()
+    pub fn read_from_file(year: u16) -> io::Result<Self> {
+        Self::read_at(&paths::timings_path(paths::root(), year))
+    }
+
+    fn read_at(path: &Path) -> io::Result<Self> {
+        match fs::read_to_string(path) {
+            Ok(contents) => Self::try_from(contents)
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(error) => Err(error),
+        }
     }
 
     /// Merge two sets of timings, overwriting `self` with `other` if present.
@@ -173,6 +185,48 @@ impl TryFrom<&JsonValue> for Timing {
 mod tests {
     use super::{Timing, Timings};
     use crate::day;
+
+    #[test]
+    fn given_two_years_when_storing_timings_then_caches_are_independent() -> std::io::Result<()> {
+        // Arrange
+        let directory = crate::template::test_support::TestDirectory::new()?;
+        let first = crate::template::paths::timings_path(directory.path(), 2025);
+        let second = crate::template::paths::timings_path(directory.path(), 2026);
+        let timings = get_mock_timings();
+
+        // Act
+        timings.store_at(&first)?;
+        Timings::default().store_at(&second)?;
+        let old_year = Timings::read_at(&first)?;
+        let new_year = Timings::read_at(&second)?;
+
+        // Assert
+        assert!(old_year.is_day_complete(day!(1)));
+        assert!(!new_year.is_day_complete(day!(1)));
+        assert_eq!(old_year.data.len(), 3);
+        assert!(new_year.data.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn given_missing_or_invalid_cache_when_reading_then_only_missing_is_empty()
+    -> std::io::Result<()> {
+        // Arrange
+        let directory = crate::template::test_support::TestDirectory::new()?;
+        let path = directory.path().join("timings.json");
+
+        // Act
+        let missing = Timings::read_at(&path)?;
+        std::fs::write(&path, "not JSON")?;
+        let invalid = Timings::read_at(&path);
+        let unreadable = Timings::read_at(directory.path());
+
+        // Assert
+        assert!(missing.data.is_empty());
+        assert!(matches!(invalid, Err(error) if error.kind() == std::io::ErrorKind::InvalidData));
+        assert!(unreadable.is_err());
+        Ok(())
+    }
 
     fn get_mock_timings() -> Timings {
         Timings {

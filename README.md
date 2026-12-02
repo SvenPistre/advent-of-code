@@ -6,20 +6,20 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 
 <!--- advent_readme_stars table --->
 
-<!--- benchmarking table --->
-## Benchmarks
+<!--- benchmarking table 2025 --->
+## Benchmarks 2025
 
 | Day | Part 1 | Part 2 |
 | :---: | :---: | :---:  |
-| [Day 1](./src/bin/01.rs) | `116.9µs` | `129.2µs` |
-| [Day 2](./src/bin/02.rs) | `213.2ms` | `475.6ms` |
-| [Day 3](./src/bin/03.rs) | `132.7µs` | `147.3µs` |
-| [Day 4](./src/bin/04.rs) | `1.3ms` | `27.7ms` |
-| [Day 5](./src/bin/05.rs) | `188.1µs` | `78.5µs` |
-| [Day 6](./src/bin/06.rs) | `145.1µs` | `855.8µs` |
+| [Day 1](./src/bin/2025-01.rs) | `116.9µs` | `129.2µs` |
+| [Day 2](./src/bin/2025-02.rs) | `213.2ms` | `475.6ms` |
+| [Day 3](./src/bin/2025-03.rs) | `132.7µs` | `147.3µs` |
+| [Day 4](./src/bin/2025-04.rs) | `1.3ms` | `27.7ms` |
+| [Day 5](./src/bin/2025-05.rs) | `188.1µs` | `78.5µs` |
+| [Day 6](./src/bin/2025-06.rs) | `145.1µs` | `855.8µs` |
 
 **Total: 719.59ms**
-<!--- benchmarking table --->
+<!--- benchmarking table 2025 --->
 
 ---
 

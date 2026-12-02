@@ -4,12 +4,20 @@ use crate::template::run_multi::run_multi;
 use crate::template::timings::Timings;
 use crate::template::{Day, all_days, readme_benchmarks};
 
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "This is code from the template repo"
-)]
 pub fn handle(year: u16, day: Option<Day>, run_all: bool, store: bool) {
-    let stored_timings = Timings::read_from_file();
+    if let Err(error) = run(year, day, run_all, store) {
+        eprintln!("Failed to benchmark {year}: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn run(
+    year: u16,
+    day: Option<Day>,
+    run_all: bool,
+    store: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let stored_timings = Timings::read_from_file(year)?;
 
     let days_to_run = day.map_or_else(
         || {
@@ -25,20 +33,15 @@ pub fn handle(year: u16, day: Option<Day>, run_all: bool, store: bool) {
         |day| HashSet::from([day]),
     );
 
-    let timings = run_multi(year, &days_to_run, true, true).unwrap();
+    let timings = run_multi(year, &days_to_run, true, true);
 
     if store {
         let merged_timings = stored_timings.merge(&timings);
-        merged_timings.store_file().unwrap();
+        merged_timings.store_file(year)?;
 
         println!();
-        match readme_benchmarks::update(merged_timings) {
-            Ok(()) => {
-                println!("Stored updated benchmarks.");
-            }
-            Err(_) => {
-                eprintln!("Failed to store updated benchmarks.");
-            }
-        }
+        readme_benchmarks::update(year, merged_timings)?;
+        println!("Stored updated benchmarks.");
     }
+    Ok(())
 }
